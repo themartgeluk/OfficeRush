@@ -19,3 +19,34 @@ h1,h2{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:900;text-tran
 .mobile-controls{display:none;position:fixed;z-index:6;bottom:22px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}.mobile-controls button{pointer-events:auto;width:65px;height:58px;background:rgba(17,24,20,.62);border:1px solid rgba(255,255,255,.35);color:white;font:18px 'DM Mono';backdrop-filter:blur(8px);touch-action:none}.mobile-controls button:nth-child(2){width:94px;background:#e8b94f;color:#172019;border:0;font-size:11px;letter-spacing:.08em}
 @media(max-width:700px){.topbar{height:61px;padding:0 20px}.top-tag{display:none}.brand{font-size:18px}.intro{left:7vw;top:48%;width:88vw}.intro-kicker{font-size:9px;margin-bottom:19px}h1{font-size:clamp(76px,19vw,112px)}.intro p{font-size:13px;max-width:260px;line-height:1.5;margin:23px 0}.start-btn{height:54px;min-width:218px}.intro-foot{margin-top:35px;display:grid;gap:8px;font-size:7px}.hud{top:78px;left:20px;right:20px;grid-template-columns:1fr 1fr;gap:16px}.hud-right{display:none}.speed{font-size:39px}.distance{font-size:29px}.speed-line{width:110px}.controls-hint{display:none!important}.mobile-controls{bottom:max(18px,env(safe-area-inset-bottom))}.finish{left:7vw;width:86vw}.finish h2{font-size:clamp(72px,18vw,100px)}.finish-stats{margin:27px 0;gap:38px}}
 @media(hover:none) and (pointer:coarse){.mobile-controls:not(.hidden){display:flex}}
+
+
+/* Sketchfab garage, engine audio and speed feedback */
+.garage-preview{position:absolute;left:610px;top:-28px;width:min(34vw,440px);height:390px;display:flex;flex-direction:column;z-index:1;color:#f2f0e6;text-align:left;background:rgba(13,19,16,.22);border-top:1px solid rgba(232,185,79,.65);backdrop-filter:blur(3px);opacity:0;transform:translateY(12px);animation:garage-in .75s .2s forwards}
+@keyframes garage-in{to{opacity:1;transform:translateY(0)}}
+.garage-head,.garage-foot{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;gap:12px}
+.garage-head{border-bottom:1px solid rgba(255,255,255,.13)}
+.garage-head>div{display:grid;gap:4px}
+.garage-kicker,.garage-index,.garage-foot a,.garage-tab{font:9px 'DM Mono',monospace;letter-spacing:.1em}
+.garage-kicker{color:#e8b94f}
+.garage-head strong{font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
+.garage-index{color:rgba(255,255,255,.45)}
+.garage-view{position:relative;flex:1;min-height:0;overflow:hidden;background:rgba(15,21,18,.24)}
+.garage-view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .35s}
+.garage-preview.loaded .garage-view iframe{opacity:1}
+.garage-loading{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.48);font:9px 'DM Mono',monospace;letter-spacing:.16em;pointer-events:none}
+.garage-preview.loaded .garage-loading{opacity:0}
+.garage-foot{border-top:1px solid rgba(255,255,255,.13);flex-wrap:wrap}
+.garage-tabs{display:flex;gap:5px}
+.garage-tab{border:1px solid rgba(255,255,255,.2);padding:7px 9px;background:transparent;color:rgba(255,255,255,.55);cursor:pointer}
+.garage-tab.active{border-color:#e8b94f;color:#e8b94f}
+.garage-foot a{color:rgba(255,255,255,.55);text-decoration:none;font-size:8px}
+.garage-foot a:hover{color:#e8b94f}
+.sound-toggle{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.22);padding:8px 11px;background:rgba(13,19,16,.25);color:#f2f0e6;font:9px 'DM Mono',monospace;letter-spacing:.1em}
+.sound-dot{width:6px;height:6px;border-radius:50%;background:#e8b94f;box-shadow:0 0 9px #e8b94f}
+.sound-toggle.muted .sound-dot{background:#747c76;box-shadow:none}
+#game.high-speed canvas{filter:contrast(1.035) saturate(1.08)}
+#game.impact{animation:impact-shake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes impact-shake{0%,100%{transform:translate3d(0,0,0)}15%{transform:translate3d(-5px,2px,0)}30%{transform:translate3d(5px,-2px,0)}45%{transform:translate3d(-4px,1px,0)}60%{transform:translate3d(3px,-1px,0)}75%{transform:translate3d(-1px,0,0)}}
+@media(max-width:1100px){.garage-preview{left:52%;width:40vw;height:340px;top:8px}.intro{width:48vw}}
+@media(max-width:700px){.garage-preview{display:none}.sound-toggle{padding:7px 9px;font-size:8px}.topbar{gap:10px}}
