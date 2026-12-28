@@ -132,69 +132,121 @@ function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(bo
 function cylinder(parent,pos,r1,r2,h,material,segments=16,rotation=null){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(...pos);if(rotation)m.rotation.set(...rotation);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function beam(parent,a,b,r,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
 
-const trackStart=8, trackEnd=-510, trackSlope=.038, trackWidth=18;
-const groundY=z=>2+(z-trackStart)*trackSlope;
-const groundGeo=new THREE.PlaneGeometry(trackWidth, trackStart-trackEnd, 2, 120);
-groundGeo.rotateX(-Math.PI/2);
-const p=groundGeo.attributes.position;
-for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
-groundGeo.computeVertexNormals();
-asphalt.map=roadNoise; asphalt.roughnessMap=roadRoughness; asphalt.normalMap=roadNormal; asphalt.normalScale.set(.65,.65); asphalt.roughness=.96; asphalt.needsUpdate=true;
-const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
-// Edge curbs, lane markings and rails
-for(const side of [-1,1]){
- for(let z=4;z>-510;z-=12){
-  const center=z-6, slopeAngle=-Math.atan(trackSlope);
-  const curb=box(scene,'curb',[side*9.35,groundY(center)+.22,center],[.7,.48,12],concrete);curb.rotation.x=slopeAngle;
-  const rail=box(scene,'guardrail',[side*9.75,groundY(center)+1.12,center],[.18,.28,12],yellow);rail.rotation.x=slopeAngle;
- }
- for(let z=0;z>-510;z-=12){
-  box(scene,'rail post',[side*9.75,groundY(z)+.55,z],[.24,1.1,.24],dark);
+const trackStart=8, trackEnd=-510, trackWidth=18;
+const distanceAt=z=>trackStart-z;
+// A long mountain descent: steep overall, with small rollers and broad S-bends.
+const groundY=z=>{
+ const d=distanceAt(z);
+ return 2-.064*d-.000035*d*d+.42*Math.sin(d/34)+.16*Math.sin(d/12);
+};
+const gradeAt=z=>{
+ const d=distanceAt(z);
+ return .064+.00007*d+(.42/34)*Math.cos(d/34)+(.16/12)*Math.cos(d/12);
+};
+const trackCenterX=z=>{
+ const d=distanceAt(z);
+ return 13*Math.sin(d/94)+5*Math.sin(d/31);
+};
+const trackHeading=z=>{
+ const d=distanceAt(z);
+ const dx=(13/94)*Math.cos(d/94)+(5/31)*Math.cos(d/31);
+ return Math.atan(dx);
+};
+const trackPoint=(offset,z)=>new THREE.Vector3(trackCenterX(z)+offset,groundY(z),z);
+const groundGeo=new THREE.BufferGeometry();
+const rows=220,cols=8,vertices=[],uvs=[],indices=[];
+for(let row=0;row<=rows;row++){
+ const z=trackStart+(trackEnd-trackStart)*row/rows;
+ for(let col=0;col<=cols;col++){
+  const x=-trackWidth/2+trackWidth*col/cols;
+  vertices.push(trackCenterX(z)+x,groundY(z),z);
+  uvs.push(col/cols,row/rows*150);
  }
 }
-for(let z=0;z>-510;z-=15){box(scene,'lane dash',[0,groundY(z)+.018,z],[.16,.035,5.5],yellow,false);}
+for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+ const a=row*(cols+1)+col,b=a+cols+1;
+ indices.push(a,b,a+1,b,b+1,a+1);
+}
+groundGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+groundGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+groundGeo.setIndex(indices);groundGeo.computeVertexNormals();
+asphalt.map=roadNoise;asphalt.roughnessMap=roadRoughness;asphalt.normalMap=roadNormal;asphalt.normalScale.set(.65,.65);asphalt.roughness=.96;asphalt.needsUpdate=true;
+const road=new THREE.Mesh(groundGeo,asphalt);road.receiveShadow=true;scene.add(road);
 
-const world=new THREE.Group(); scene.add(world);
-// City blocks, office towers, trees and street furniture framing the descent
-for(let i=0;i<42;i++){
- const z=8-i*12.3, side=i%2?1:-1, x=side*(15+Math.random()*18), h=8+Math.random()*23, w=5+Math.random()*8, d=6+Math.random()*10;
- const building=box(world,'office block',[x,groundY(z)+h/2-1,z],[w,h,d],i%3===0?mat(0x89918a):i%3===1?mat(0x65736f):mat(0xa69b85));
- building.material=building.material.clone();
- // lit window grid on the street-facing side
- const winMat=mat(0xc9c7a8,.4,.1);
- for(let row=0;row<Math.min(5,Math.floor(h/4));row++) for(let col=0;col<2;col++){
-  const wx=x-side*(w/2+.012), wy=groundY(z)+2+row*3.1;
-  box(world,'office window',[wx,wy,z+(col-.5)*d*.42],[.035,1.25,1.1],winMat,false);
+// Roadside terrain: layered canyon slopes, rock shelves and dense pine forest.
+const earthMat=mat(0x596052),rockMat=mat(0x66675d),rockLight=mat(0x858477),pineMat=mat(0x294638),pineDark=mat(0x1d352c),trunkMat=mat(0x594638),woodMat=mat(0x786044);
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+function cylinder(parent,pos,r1,r2,h,material,segments=16,rotation=null){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(...pos);if(rotation)m.rotation.set(...rotation);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+function beam(parent,a,b,r,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
+const world=new THREE.Group();scene.add(world);
+function addPine(x,z,scale=1){
+ const p=trackPoint(x,z),g=new THREE.Group();g.position.set(p.x,p.y,p.z);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.22*scale,2.1*scale,7),trunkMat);trunk.position.y=1.05*scale;trunk.castShadow=true;g.add(trunk);
+ for(let layer=0;layer<3;layer++){
+  const cone=new THREE.Mesh(new THREE.ConeGeometry((1.15-layer*.22)*scale,2.5*scale,7),layer===0?pineDark:pineMat);
+  cone.position.y=(2.0+layer*1.05)*scale;cone.castShadow=true;g.add(cone);
  }
- // sidewalk planters
- if(i%3===0){const tx=side*12.1;box(world,'planter',[tx,groundY(z)+.35,z],[1.5,.7,2],dark);cylinder(world,[tx,groundY(z)+2.0,z],.18,.55,3.0,mat(0x526d4f),9);}
+ world.add(g);
 }
-// Street lamps
-for(let z=-10;z>-500;z-=34) for(const side of [-1,1]){
- const x=side*11.2, y=groundY(z);
- beam(world,[x,y,z],[x,y+5.4,z],.11,dark);
- beam(world,[x,y+5.4,z],[x-side*1.5,y+5.4,z],.1,dark);
- const lamp=cylinder(world,[x-side*1.5,y+5.25,z],.32,.32,.18,mat(0xffd69a,.3),12);
+function addRock(x,z,scale=1){
+ const p=trackPoint(x,z),rock=new THREE.Mesh(new THREE.DodecahedronGeometry(scale,0),Math.random()>.5?rockMat:rockLight);
+ rock.position.set(p.x,p.y+scale*.42,p.z);rock.scale.set(1.4,.8,1.1);rock.rotation.set(Math.random()*.4,Math.random()*3,Math.random()*.3);rock.castShadow=true;rock.receiveShadow=true;world.add(rock);
 }
-// Barriers and traffic cones
-for(let z=-55;z>-490;z-=47){
- const side=(Math.floor(-z/47)%2?1:-1);
- const x=side*(2.5+Math.random()*4);
- const cone=new THREE.Mesh(new THREE.ConeGeometry(.48,1.35,12),orange);cone.position.set(x,groundY(z)+.68,z);cone.castShadow=true;scene.add(cone);
- cylinder(scene,[x,groundY(z)+.12,z],.52,.52,.2,dark,12);
+// Continuous curbs, guardrails, posts and dashed center line follow the bends.
+for(const side of [-1,1]){
+ for(let z=4;z>-510;z-=8){
+  const center=z-4,angle=trackHeading(center),slopeAngle=-Math.atan(gradeAt(center));
+  const curb=box(world,'concrete road edge',[trackCenterX(center)+side*9.35,groundY(center)+.22,center],[.7,.48,8],concrete);curb.rotation.set(slopeAngle,angle,0);
+  const rail=box(world,'yellow guardrail',[trackCenterX(center)+side*9.78,groundY(center)+1.08,center],[.18,.25,8],yellow);rail.rotation.set(slopeAngle,angle,0);
+ }
+ for(let z=0;z>-510;z-=8){
+  const p=trackPoint(side*9.78,z);
+  box(world,'guardrail post',[p.x,p.y+.53,p.z],[.22,1.06,.22],dark);
+ }
 }
-// Ramp sections and obstacles
+for(let z=0;z>-510;z-=13){
+ const p=trackPoint(0,z),dash=box(world,'worn center dash',[p.x,p.y+.025,p.z],[.13,.035,4.2],yellow,false);
+ dash.rotation.y=trackHeading(z);
+}
+// Forest walls and exposed rock cuts create a completely different mountain-road setting.
+for(let z=5;z>-510;z-=7){
+ const side=(Math.floor(-z/7)%2)?1:-1;
+ const offset=side*(13+Math.random()*12);
+ addPine(offset,z,.75+Math.random()*.75);
+ if(Math.random()>.38)addPine(offset+side*(3+Math.random()*5),z-3,.65+Math.random()*.6);
+ if(Math.random()>.58)addRock(side*(11+Math.random()*5),z-2,.7+Math.random()*1.7);
+}
+for(let z=-20;z>-500;z-=42){
+ for(const side of [-1,1]){
+  const p=trackPoint(side*11.4,z),top=trackPoint(side*11.4,z);
+  beam(world,[p.x,p.y,p.z],[p.x,p.y+4.8,p.z],.09,dark);
+  beam(world,[p.x,p.y+4.8,p.z],[p.x-side*1.3,p.y+4.8,p.z],.08,dark);
+  cylinder(world,[p.x-side*1.3,p.y+4.62,p.z],.25,.25,.16,mat(0xffd69a,.35),12);
+ }
+}
+// Timber trail fencing and reflective distance markers.
+for(let z=-12;z>-505;z-=18)for(const side of [-1,1]){
+ const p=trackPoint(side*10.8,z);
+ box(world,'reflector post',[p.x,p.y+.65,p.z],[.16,1.3,.16],woodMat);
+ box(world,'reflector',[p.x,p.y+1.12,p.z],[.19,.18,.19],yellow,false);
+}
+for(let z=-30;z>-500;z-=54)for(const side of [-1,1]){
+ const a=trackPoint(side*11,z),b=trackPoint(side*13,z);
+ beam(world,[a.x,a.y+.9,a.z],[b.x,b.y+.9,b.z],.075,woodMat);
+}
+// Obstacles are placed in road-local coordinates so they remain on the winding track.
 const obstacles=[];
-function addObstacle(type,x,z,w=1.3,h=1.3){
- const y=groundY(z);
+function addObstacle(type,x,z,w=1.3){
+ const p=trackPoint(x,z),y=p.y,wx=p.x;
  if(type==='barrel'){
-  cylinder(scene,[x,y+.75,z],.56,.56,1.5,orange,16);
-  for(let yy of [.3,1.2]) cylinder(scene,[x,y+yy,z],.59,.59,.12,dark,16);
+  cylinder(world,[wx,y+.75,z],.56,.56,1.5,orange,16);
+  for(const yy of [.3,1.2])cylinder(world,[wx,y+yy,z],.59,.59,.12,dark,16);
  }else if(type==='crate'){
-  box(scene,'shipping crate',[x,y+.7,z],[1.5,1.4,1.5],mat(0x9b805b));
-  box(scene,'crate stripe',[x,y+.7,z],[1.56,.12,1.56],yellow);
+  box(world,'trail supply crate',[wx,y+.7,z],[1.5,1.4,1.5],mat(0x9b805b));
+  box(world,'crate band',[wx,y+.7,z],[1.56,.12,1.56],yellow);
  }else if(type==='bollard'){
-  cylinder(scene,[x,y+.8,z],.3,.3,1.6,yellow,12);
+  cylinder(world,[wx,y+.8,z],.3,.3,1.6,yellow,12);
  }
  obstacles.push({x,z,r:w*.72,hit:false});
 }
@@ -203,13 +255,14 @@ for(let z=-32;z>-480;z-=28){
  addObstacle(['barrel','crate','bollard'][Math.floor(Math.random()*3)],lane*4.3,z);
  if(Math.random()>.45)addObstacle('barrel',-lane*4.3,z-9,.9);
 }
-// A few ramps that visually break up the course
-for(const z of [-145,-310,-430]){
- const ramp=box(scene,'kick ramp',[0,groundY(z)+.5,z],[5,1,8],yellow);
- ramp.rotation.x=-.13;
- box(scene,'ramp top',[0,groundY(z)+1.0,z-.5],[4.6,.12,6.8],dark).rotation.x=-.13;
+// Three downhill launch ramps on the steepest parts of the course.
+for(const z of [-138,-292,-438]){
+ const p=trackPoint(0,z),angle=trackHeading(z),slope=-Math.atan(gradeAt(z))-.12;
+ const ramp=box(world,'downhill launch ramp',[p.x,p.y+.48,p.z],[5,1,8],yellow);ramp.rotation.set(slope,angle,0);
+ const top=box(world,'ramp surface',[p.x,p.y+.98,p.z-.35],[4.6,.12,6.8],dark);top.rotation.set(slope,angle,0);
 }
-
+// A few large rock outcrops frame the final valley exit.
+for(const z of [-175,-355,-475])for(const side of [-1,1])addRock(side*19,z,3.2);
 // Build a detailed office chair from meshes
 const chair=new THREE.Group(); scene.add(chair);
 const seat=box(chair,'seat',[0,0,0],[1.75,.28,1.55],fabric);
@@ -231,7 +284,7 @@ for(let i=0;i<5;i++){
  const wheel=new THREE.Mesh(new THREE.TorusGeometry(.17,.075,8,16),rubber);
  wheel.rotation.y=Math.PI/2;wheel.position.set(x,.13,z);wheel.castShadow=true;chair.add(wheel);
 }
-chair.position.set(0,groundY(0)+.1,0);
+chair.position.set(trackCenterX(0),groundY(0)+.1,0);
 const rider=new THREE.Group();chair.add(rider);
 const body= new THREE.Mesh(new THREE.SphereGeometry(.43,16,12),mat(0xd6a77f));body.position.set(0,2.55,-.12);body.scale.set(.8,1.2,.72);body.castShadow=true;rider.add(body);
 const torso=box(rider,'rider hoodie',[0,1.95,-.1],[.85,.85,.55],orange);torso.rotation.x=-.15;
@@ -246,7 +299,7 @@ let bestSpeed=0;
 function showToast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add('hidden'),1500);}
 function start(){
  state.active=true;state.started=true;state.finished=false;state.x=0;state.z=0;state.speed=0;state.top=0;state.steer=0;state.tilt=0;obstacles.forEach(o=>o.hit=false);
- chair.position.set(0,groundY(0)+.1,0);chair.rotation.set(0,0,0);
+ chair.position.set(trackCenterX(0),groundY(0)+.1,0);chair.rotation.set(0,trackHeading(0),0);
  ui.intro.classList.add('hidden');ui.finish.classList.add('hidden');ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');ui.mobile.classList.remove('hidden');
  showToast('SHIFT STARTED — FIND YOUR LINE');
 }
@@ -274,7 +327,7 @@ function update(dt){
  const brake=k.ShiftLeft||k.ShiftRight||k.brake||k.KeyS||k.ArrowDown;
  const steer=(right?1:0)-(left?1:0);
  state.steer=THREE.MathUtils.damp(state.steer,steer,5.5,dt);
- const slopeAccel=9.81*trackSlope;
+ const slopeAccel=9.81*gradeAt(state.z);
  state.speed+=slopeAccel*dt;
  if(push&&state.speed<26)state.speed+=10.5*dt;
  if(brake)state.speed-=17*dt;
@@ -292,12 +345,12 @@ function update(dt){
  }
  if(state.z<=trackEnd){state.z=trackEnd;finish();}
  const y=groundY(state.z)+.1;
- chair.position.set(state.x,y,state.z);
+ chair.position.set(trackCenterX(state.z)+state.x,y,state.z);
  const targetTilt=-state.steer*.23;
  state.tilt=THREE.MathUtils.damp(state.tilt,targetTilt,7,dt);
  chair.rotation.z=state.tilt;
  chair.rotation.x=THREE.MathUtils.damp(chair.rotation.x,brake?.08:-.035,3,dt);
- chair.rotation.y=THREE.MathUtils.damp(chair.rotation.y,-state.steer*.08,4,dt);
+ chair.rotation.y=THREE.MathUtils.damp(chair.rotation.y,trackHeading(state.z)-state.steer*.08,4,dt);
  const dist=Math.max(0,Math.min(500,Math.round(-state.z)));
  ui.speed.textContent=Math.round(state.speed*3.6);
  ui.distance.textContent=String(dist).padStart(3,'0');
@@ -306,9 +359,9 @@ function update(dt){
  ui.best.textContent=bestSpeed?Math.round(bestSpeed*3.6):'—';
  ui.runState.textContent=brake?'SLOW DOWN, HOTSHOT':push?'PUSHING THE LIMIT':'ROLLING ON COMPANY TIME';
  // camera chases behind, with a little speed-dependent pullback
- const camTarget=new THREE.Vector3(state.x*.48, y+4.4, state.z+8.8+state.speed*.09);
+ const roadX=trackCenterX(state.z);\n const camTarget=new THREE.Vector3(roadX+state.x*.48, y+4.4, state.z+8.8+state.speed*.09);
  camera.position.lerp(camTarget,1-Math.exp(-3.2*dt));
- camera.lookAt(state.x*.35,y+1.35,state.z-8);
+ camera.lookAt(roadX+state.x*.35,y+1.35,state.z-8);
 }
 function animate(t){
  requestAnimationFrame(animate);
