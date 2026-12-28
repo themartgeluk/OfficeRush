@@ -30,7 +30,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ca9a2);
 scene.fog = new THREE.Fog(0x9ca9a2, 65, 260);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 650);
-camera.position.set(0, 6, 12);\ncamera.lookAt(0, 1, -12);
+camera.position.set(0, 6, 12);
+camera.lookAt(0, 1, -12);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.setSize(innerWidth, innerHeight);
@@ -189,7 +190,6 @@ document.querySelectorAll('[data-control]').forEach(btn=>{
  const up=e=>{e.preventDefault();state.keys[key]=false;};
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up);
 });
-document.querySelector('#soundBtn').addEventListener('click',e=>{const b=e.currentTarget.querySelector('b');b.textContent=b.textContent==='OFF'?'ON':'OFF';showToast('SOUND '+b.textContent);});
 function update(dt){
  if(!state.active)return;
  const k=state.keys;
