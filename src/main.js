@@ -141,7 +141,7 @@ const groundY=z=>{
 };
 const gradeAt=z=>{
  const d=distanceAt(z);
- return .064+.00007*d+(.42/34)*Math.cos(d/34)+(.16/12)*Math.cos(d/12);
+ return .064+.00007*d-(.42/34)*Math.cos(d/34)-(.16/12)*Math.cos(d/12);
 };
 const trackCenterX=z=>{
  const d=distanceAt(z);
@@ -150,7 +150,7 @@ const trackCenterX=z=>{
 const trackHeading=z=>{
  const d=distanceAt(z);
  const dx=(13/94)*Math.cos(d/94)+(5/31)*Math.cos(d/31);
- return Math.atan(dx);
+ return -Math.atan(dx);
 };
 const trackPoint=(offset,z)=>new THREE.Vector3(trackCenterX(z)+offset,groundY(z),z);
 const groundGeo=new THREE.BufferGeometry();
@@ -165,7 +165,7 @@ for(let row=0;row<=rows;row++){
 }
 for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
  const a=row*(cols+1)+col,b=a+cols+1;
- indices.push(a,b,a+1,b,b+1,a+1);
+ indices.push(a,a+1,b,a+1,b+1,b);
 }
 groundGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
 groundGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
@@ -175,10 +175,6 @@ const road=new THREE.Mesh(groundGeo,asphalt);road.receiveShadow=true;scene.add(r
 
 // Roadside terrain: layered canyon slopes, rock shelves and dense pine forest.
 const earthMat=mat(0x596052),rockMat=mat(0x66675d),rockLight=mat(0x858477),pineMat=mat(0x294638),pineDark=mat(0x1d352c),trunkMat=mat(0x594638),woodMat=mat(0x786044);
-const boxGeo=new THREE.BoxGeometry(1,1,1);
-function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
-function cylinder(parent,pos,r1,r2,h,material,segments=16,rotation=null){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(...pos);if(rotation)m.rotation.set(...rotation);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
-function beam(parent,a,b,r,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
 const world=new THREE.Group();scene.add(world);
 function addPine(x,z,scale=1){
  const p=trackPoint(x,z),g=new THREE.Group();g.position.set(p.x,p.y,p.z);
