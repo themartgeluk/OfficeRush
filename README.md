@@ -27,9 +27,14 @@ Open the local URL printed by Vite.
 - Desktop keyboard and mobile touch input
 - Restartable 500-metre run
 
-## Asset notes
+## Sketchfab asset garage
 
-The first playable milestone uses original procedural meshes so the repository is self-contained and has no unverified third-party model licensing. The chair and environment are designed as replaceable scene assets; licensed GLB models can be added in a later asset pass with their creator credits and license details recorded here.
+The title screen includes interactive Sketchfab previews for the office chair and a low-poly race track. Both previews are embedded from Sketchfab and include creator/license links in the UI.
+
+- **Office Chair** — Tytan, [Sketchfab](https://sketchfab.com/3d-models/office-chair-87a8de3461bf44848f3629fa8a8dcd68), CC BY.
+- **Low poly race track** — Quarks Studios, [Sketchfab](https://sketchfab.com/3d-models/low-poly-race-track-b40628339fde4b2fbe41711edc7c7a93), CC BY.
+
+The playable course, obstacles and physics chair are Three.js procedural geometry; no third-party model sources are used for those meshes. The Sketchfab garage provides the requested source-model previews without pretending an embedded viewer is a downloadable in-world GLB.
 
 ## Stack
 
