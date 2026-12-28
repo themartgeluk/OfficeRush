@@ -5,7 +5,7 @@ const app = document.querySelector('#app');
 app.innerHTML = `
   <div id="game"></div>
   <div class="grain"></div>
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">O</span> OFFICE<span>RUSH</span></a><div class="top-tag">AFTER HOURS / VOL. 001</div><button class="sound-btn" id="soundBtn" aria-label="Toggle sound">SOUND <b>OFF</b></button></header>
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">O</span> OFFICE<span>RUSH</span></a><div class="top-tag">AFTER HOURS / VOL. 001</div><div class="top-tag top-tag-right">BROWSER BUILD / 001</div></header>
   <section class="intro" id="intro">
     <div class="intro-kicker"><i></i> THE 5:01 PM GRAND PRIX</div>
     <h1>Clock out.<br><em>Roll out.</em></h1>
@@ -168,7 +168,7 @@ const ui={intro:document.querySelector('#intro'),hud:document.querySelector('#hu
 let bestSpeed=0;
 function showToast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add('hidden'),1500);}
 function start(){
- state.active=true;state.started=true;state.finished=false;state.x=0;state.z=0;state.speed=0;state.top=0;state.steer=0;state.tilt=0;
+ state.active=true;state.started=true;state.finished=false;state.x=0;state.z=0;state.speed=0;state.top=0;state.steer=0;state.tilt=0;obstacles.forEach(o=>o.hit=false);
  chair.position.set(0,groundY(0)+.1,0);chair.rotation.set(0,0,0);
  ui.intro.classList.add('hidden');ui.finish.classList.add('hidden');ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');ui.mobile.classList.remove('hidden');
  showToast('SHIFT STARTED — FIND YOUR LINE');
