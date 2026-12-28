@@ -104,6 +104,28 @@ function makeNormalMap(heightTexture,strength=2.2){
  return normal;
 }
 const roadNormal=makeNormalMap(roadNoise);
+function makeRoughnessMap(sourceTexture){
+ const size=sourceTexture.image.width;
+ const sourceCtx=sourceTexture.image.getContext('2d');
+ const source=sourceCtx.getImageData(0,0,size,size).data;
+ const data=new Uint8Array(size*size*4);
+ for(let i=0;i<size*size;i++){
+  const luminance=source[i*4]/255;
+  // Asphalt stays broadly rough, with slightly smoother worn patches.
+  const value=THREE.MathUtils.clamp(0.9+(luminance-.5)*.22,.78,.99);
+  const channel=Math.round(value*255);
+  const p=i*4;
+  data[p]=channel;data[p+1]=channel;data[p+2]=channel;data[p+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.copy(sourceTexture.repeat);
+ texture.colorSpace=THREE.NoColorSpace;
+ texture.anisotropy=8;
+ texture.needsUpdate=true;
+ return texture;
+}
+const roadRoughness=makeRoughnessMap(roadNoise);
 
 const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
@@ -117,7 +139,7 @@ groundGeo.rotateX(-Math.PI/2);
 const p=groundGeo.attributes.position;
 for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
 groundGeo.computeVertexNormals();
-asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.normalMap=roadNormal; asphalt.normalScale.set(.65,.65); asphalt.roughness=.96; asphalt.needsUpdate=true;
+asphalt.map=roadNoise; asphalt.roughnessMap=roadRoughness; asphalt.normalMap=roadNormal; asphalt.normalScale.set(.65,.65); asphalt.roughness=.96; asphalt.needsUpdate=true;
 const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
 // Edge curbs, lane markings and rails
 for(const side of [-1,1]){
