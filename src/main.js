@@ -52,6 +52,32 @@ scene.add(sun);
 
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const asphalt=mat(0x343a38), concrete=mat(0x777d75), yellow=mat(0xe7b84f), dark=mat(0x171d1b), metal=mat(0x8b9694,.3,.8), rubber=mat(0x17191a), fabric=mat(0x293d39), orange=mat(0xd76b3d);
+function makeProceduralNoiseTexture(size=256){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');const image=ctx.createImageData(size,size);
+ // Tileable layered noise: broad worn patches plus fine asphalt grain.
+ const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
+ const valueNoise=(x,y,scale)=>{
+  const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;
+  const sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+  const a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);
+  return (a+(b-a)*sx)+((c+(d-c)*sx)-(a+(b-a)*sx))*sy;
+ };
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const broad=valueNoise(x,y,48)-.5,mid=valueNoise(x,y,12)-.5,fine=hash(x,y)-.5;
+  const v=Math.max(0,Math.min(255,132+broad*34+mid*26+fine*54));
+  const i=(y*size+x)*4;image.data[i]=v;image.data[i+1]=v;image.data[i+2]=v;image.data[i+3]=255;
+ }
+ ctx.putImageData(image,0,0);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(5,150);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=8;
+ return texture;
+}
+const roadNoise=makeProceduralNoiseTexture();
+
 const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(parent,pos,r1,r2,h,material,segments=16,rotation=null){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(...pos);if(rotation)m.rotation.set(...rotation);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -64,7 +90,7 @@ groundGeo.rotateX(-Math.PI/2);
 const p=groundGeo.attributes.position;
 for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
 groundGeo.computeVertexNormals();
-const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
+asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.roughness=.96; asphalt.needsUpdate=true;\nconst road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
 // Edge curbs, lane markings and rails
 for(const side of [-1,1]){
  for(let z=4;z>-510;z-=12){
