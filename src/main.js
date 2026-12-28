@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import './experience.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
