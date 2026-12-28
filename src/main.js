@@ -355,7 +355,8 @@ function update(dt){
  ui.best.textContent=bestSpeed?Math.round(bestSpeed*3.6):'—';
  ui.runState.textContent=brake?'SLOW DOWN, HOTSHOT':push?'PUSHING THE LIMIT':'ROLLING ON COMPANY TIME';
  // camera chases behind, with a little speed-dependent pullback
- const roadX=trackCenterX(state.z);\n const camTarget=new THREE.Vector3(roadX+state.x*.48, y+4.4, state.z+8.8+state.speed*.09);
+ const roadX=trackCenterX(state.z);
+ const camTarget=new THREE.Vector3(roadX+state.x*.48, y+4.4, state.z+8.8+state.speed*.09);
  camera.position.lerp(camTarget,1-Math.exp(-3.2*dt));
  camera.lookAt(roadX+state.x*.35,y+1.35,state.z-8);
 }
