@@ -22,6 +22,20 @@ function initOfficeRushExperience() {
   preview.innerHTML = '<div class="garage-head"><div><span class="garage-kicker">ASSET GARAGE / SKETCHFAB</span><strong id="garageName">OFFICE CHAIR</strong></div><span class="garage-index">3D / 01</span></div><div class="garage-view"><iframe id="sketchfabFrame" title="Sketchfab 3D asset preview" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe><div class="garage-loading">LOADING 3D MODEL</div></div><div class="garage-foot"><div class="garage-tabs"><button class="garage-tab active" data-model="chair">CHAIR</button><button class="garage-tab" data-model="track">TRACK</button></div><a id="garageCredit" href="' + MODELS.chair.page + '" target="_blank" rel="noreferrer">MODEL BY TYTAN · CC BY ↗</a></div>';
   intro.appendChild(preview);
 
+  const garageToggle = document.createElement('button');
+  garageToggle.className = 'garage-toggle';
+  garageToggle.type = 'button';
+  garageToggle.textContent = '3D ASSETS';
+  topbar.appendChild(garageToggle);
+  const closeGarage = document.createElement('button');
+  closeGarage.className = 'garage-close';
+  closeGarage.type = 'button';
+  closeGarage.textContent = '×';
+  closeGarage.setAttribute('aria-label', 'Close 3D asset preview');
+  preview.querySelector('.garage-head').appendChild(closeGarage);
+  garageToggle.addEventListener('click', () => preview.classList.toggle('mobile-open'));
+  closeGarage.addEventListener('click', () => preview.classList.remove('mobile-open'));
+
   const frame = preview.querySelector('#sketchfabFrame');
   const name = preview.querySelector('#garageName');
   const credit = preview.querySelector('#garageCredit');
