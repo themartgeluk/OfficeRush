@@ -90,7 +90,8 @@ groundGeo.rotateX(-Math.PI/2);
 const p=groundGeo.attributes.position;
 for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
 groundGeo.computeVertexNormals();
-asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.roughness=.96; asphalt.needsUpdate=true;\nconst road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
+asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.roughness=.96; asphalt.needsUpdate=true;
+const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
 // Edge curbs, lane markings and rails
 for(const side of [-1,1]){
  for(let z=4;z>-510;z-=12){
