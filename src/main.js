@@ -30,7 +30,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ca9a2);
 scene.fog = new THREE.Fog(0x9ca9a2, 65, 260);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 650);
-camera.position.set(0, 5, 10);
+camera.position.set(0, 6, 12);\ncamera.lookAt(0, 1, -12);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.setSize(innerWidth, innerHeight);
@@ -61,14 +61,19 @@ const groundY=z=>2+(z-trackStart)*trackSlope;
 const groundGeo=new THREE.PlaneGeometry(trackWidth, trackStart-trackEnd, 2, 120);
 groundGeo.rotateX(-Math.PI/2);
 const p=groundGeo.attributes.position;
-for(let i=0;i<p.count;i++){const z=-p.getY(i)+trackStart; p.setY(i,groundY(z));}
+for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
 groundGeo.computeVertexNormals();
 const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
 // Edge curbs, lane markings and rails
 for(const side of [-1,1]){
- const curb=box(scene,'curb',[side*9.35,0,(trackStart+trackEnd)/2],[.7,1.05,trackStart-trackEnd],concrete); curb.position.y=groundY(-250)+.2;
- const rail=box(scene,'guardrail',[side*9.75,0,(trackStart+trackEnd)/2],[.18,.75,trackStart-trackEnd],yellow); rail.position.y=groundY(-250)+1.0;
- for(let z=0;z>-510;z-=18){const post=box(scene,'rail post',[side*9.75,groundY(z)+.25,z],[.28,1.5,.28],dark); }
+ for(let z=4;z>-510;z-=12){
+  const center=z-6, slopeAngle=-Math.atan(trackSlope);
+  const curb=box(scene,'curb',[side*9.35,groundY(center)+.22,center],[.7,.48,12],concrete);curb.rotation.x=slopeAngle;
+  const rail=box(scene,'guardrail',[side*9.75,groundY(center)+1.12,center],[.18,.28,12],yellow);rail.rotation.x=slopeAngle;
+ }
+ for(let z=0;z>-510;z-=12){
+  box(scene,'rail post',[side*9.75,groundY(z)+.55,z],[.24,1.1,.24],dark);
+ }
 }
 for(let z=0;z>-510;z-=15){box(scene,'lane dash',[0,groundY(z)+.018,z],[.16,.035,5.5],yellow,false);}
 
