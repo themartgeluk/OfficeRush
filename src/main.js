@@ -77,6 +77,33 @@ function makeProceduralNoiseTexture(size=256){
  return texture;
 }
 const roadNoise=makeProceduralNoiseTexture();
+function makeNormalMap(heightTexture,strength=2.2){
+ const source=heightTexture.image;
+ const size=source.width;
+ const ctx=source.getContext('2d');
+ const pixels=ctx.getImageData(0,0,size,size).data;
+ const data=new Uint8Array(size*size*4);
+ const height=(x,y)=>pixels[((y+size)%size*size+(x+size)%size)*4]/255;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const dx=(height(x+1,y)-height(x-1,y))*strength;
+  const dy=(height(x,y+1)-height(x,y-1))*strength;
+  let nx=-dx,ny=-dy,nz=1;
+  const len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*size+x)*4;
+  data[i]=(nx*.5+.5)*255;
+  data[i+1]=(ny*.5+.5)*255;
+  data[i+2]=(nz*.5+.5)*255;
+  data[i+3]=255;
+ }
+ const normal=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+ normal.wrapS=normal.wrapT=THREE.RepeatWrapping;
+ normal.repeat.copy(heightTexture.repeat);
+ normal.colorSpace=THREE.NoColorSpace;
+ normal.anisotropy=8;
+ normal.needsUpdate=true;
+ return normal;
+}
+const roadNormal=makeNormalMap(roadNoise);
 
 const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,name,pos,scale,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
@@ -90,7 +117,7 @@ groundGeo.rotateX(-Math.PI/2);
 const p=groundGeo.attributes.position;
 for(let i=0;i<p.count;i++){const worldZ=p.getZ(i)+(trackStart+trackEnd)/2; p.setY(i,groundY(worldZ));}
 groundGeo.computeVertexNormals();
-asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.roughness=.96; asphalt.needsUpdate=true;
+asphalt.map=roadNoise; asphalt.roughnessMap=roadNoise; asphalt.normalMap=roadNormal; asphalt.normalScale.set(.65,.65); asphalt.roughness=.96; asphalt.needsUpdate=true;
 const road=new THREE.Mesh(groundGeo,asphalt); road.position.z=(trackStart+trackEnd)/2; road.receiveShadow=true; scene.add(road);
 // Edge curbs, lane markings and rails
 for(const side of [-1,1]){
