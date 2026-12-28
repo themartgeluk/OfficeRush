@@ -154,5 +154,5 @@ function initOfficeRushExperience() {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initOfficeRushExperience, { once: true });
 } else {
-  initOfficeRushExperience();
+  requestAnimationFrame(initOfficeRushExperience);
 }
