@@ -290,12 +290,12 @@ const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,10,0,Math.PI*2,0,Math.
 for(const x of [-.25,.25]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),dark);eye.position.set(x,2.92,-.39);rider.add(eye);}
 for(const x of [-.5,.5])beam(rider,[x*.7,2.15,-.08],[x*.5,1.55,-.55],.11,mat(0xd8ad8b));
 
-const state={active:false,started:false,finished:false,x:0,z:0,speed:0,top:0,steer:0,tilt:0,boost:0,brake:false,keys:{},last:0,toastTimer:0};
+const state={active:false,started:false,finished:false,x:0,z:0,speed:0,top:0,steer:0,tilt:0,boost:0,brake:false,keys:{},last:0,toastTimer:0,lateralVelocity:0,airY:0,airVelocity:0,airborne:false,lastRamp:-1};
 const ui={intro:document.querySelector('#intro'),hud:document.querySelector('#hud'),speed:document.querySelector('#speed'),distance:document.querySelector('#distance'),progress:document.querySelector('#progress'),speedLine:document.querySelector('#speedLine'),best:document.querySelector('#best'),runState:document.querySelector('#runState'),hint:document.querySelector('#controlsHint'),mobile:document.querySelector('#mobileControls'),finish:document.querySelector('#finish'),toast:document.querySelector('#toast')};
 let bestSpeed=0;
 function showToast(t){ui.toast.textContent=t;ui.toast.classList.remove('hidden');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add('hidden'),1500);}
 function start(){
- state.active=true;state.started=true;state.finished=false;state.x=0;state.z=0;state.speed=0;state.top=0;state.steer=0;state.tilt=0;obstacles.forEach(o=>o.hit=false);
+ state.active=true;state.started=true;state.finished=false;state.x=0;state.z=0;state.speed=0;state.top=0;state.steer=0;state.tilt=0;state.lateralVelocity=0;state.airY=0;state.airVelocity=0;state.airborne=false;state.lastRamp=-1;obstacles.forEach(o=>o.hit=false);
  chair.position.set(trackCenterX(0),groundY(0)+.1,0);chair.rotation.set(0,trackHeading(0),0);
  ui.intro.classList.add('hidden');ui.finish.classList.add('hidden');ui.hud.classList.remove('hidden');ui.hint.classList.remove('hidden');ui.mobile.classList.remove('hidden');
  showToast('SHIFT STARTED — FIND YOUR LINE');
@@ -326,27 +326,37 @@ function update(dt){
  state.steer=THREE.MathUtils.damp(state.steer,steer,5.5,dt);
  const slopeAccel=9.81*gradeAt(state.z);
  state.speed+=slopeAccel*dt;
- if(push&&state.speed<26)state.speed+=10.5*dt;
+ if(push&&state.speed<29)state.speed+=13.5*dt;
  if(brake)state.speed-=17*dt;
  state.speed-=state.speed*(brake?.55:.035)*dt;
  state.speed=THREE.MathUtils.clamp(state.speed,0,34);
- state.x+=state.steer*(2.8+state.speed*.12)*dt;
+ const lateralTarget=state.steer*(2.2+state.speed*.105);
+ state.lateralVelocity=THREE.MathUtils.damp(state.lateralVelocity,lateralTarget,state.speed>18?3.2:5.8,dt);
+ state.x+=state.lateralVelocity*dt;
  state.x=THREE.MathUtils.clamp(state.x,-7.7,7.7);
  state.z-=state.speed*dt;
+ if(!state.airborne){
+  const rampIndex=[-138,-292,-438].findIndex((rampZ,index)=>Math.abs(state.z-rampZ)<Math.max(1.1,state.speed*dt*1.25)&&state.lastRamp!==index);
+  if(rampIndex>=0&&Math.abs(state.x)<2.7&&state.speed>10){state.airborne=true;state.airVelocity=5.1+state.speed*.12;state.lastRamp=rampIndex;showToast('SEND IT — AIRTIME');}
+ }else{
+  state.airY+=state.airVelocity*dt;
+  state.airVelocity-=12.5*dt;
+  if(state.airY<=0){state.airY=0;state.airborne=false;state.speed=Math.max(0,state.speed-.4);showToast('CLEAN LANDING');}
+ }
  state.top=Math.max(state.top,state.speed);
  // Avoidance collisions
  for(const o of obstacles){
-  if(!o.hit&&Math.abs(state.z-o.z)<1.25&&Math.abs(state.x-o.x)<o.r+0.65){
+  if(!state.airborne&&!o.hit&&Math.abs(state.z-o.z)<1.25&&Math.abs(state.x-o.x)<o.r+0.65){
    o.hit=true;state.speed*=.48;state.x+=Math.sign(state.x-o.x||1)*.8;showToast('OOF — WATCH THE AISLES');
   }
  }
  if(state.z<=trackEnd){state.z=trackEnd;finish();}
- const y=groundY(state.z)+.1;
+ const y=groundY(state.z)+.1+state.airY;
  chair.position.set(trackCenterX(state.z)+state.x,y,state.z);
  const targetTilt=-state.steer*.23;
  state.tilt=THREE.MathUtils.damp(state.tilt,targetTilt,7,dt);
  chair.rotation.z=state.tilt;
- chair.rotation.x=THREE.MathUtils.damp(chair.rotation.x,brake?.08:-.035,3,dt);
+ chair.rotation.x=THREE.MathUtils.damp(chair.rotation.x,state.airborne?-.16:(brake?.08:-.035),state.airborne?2.2:3,dt);
  chair.rotation.y=THREE.MathUtils.damp(chair.rotation.y,trackHeading(state.z)-state.steer*.08,4,dt);
  const dist=Math.max(0,Math.min(500,Math.round(-state.z)));
  ui.speed.textContent=Math.round(state.speed*3.6);
@@ -357,9 +367,12 @@ function update(dt){
  ui.runState.textContent=brake?'SLOW DOWN, HOTSHOT':push?'PUSHING THE LIMIT':'ROLLING ON COMPANY TIME';
  // camera chases behind, with a little speed-dependent pullback
  const roadX=trackCenterX(state.z);
- const camTarget=new THREE.Vector3(roadX+state.x*.48, y+4.4, state.z+8.8+state.speed*.09);
+ const camTarget=new THREE.Vector3(roadX+state.x*.48-state.steer*.38, y+4.4, state.z+8.8+state.speed*.09);
  camera.position.lerp(camTarget,1-Math.exp(-3.2*dt));
  camera.lookAt(roadX+state.x*.35,y+1.35,state.z-8);
+ camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,-state.steer*.014,3.2,dt);
+ camera.fov=THREE.MathUtils.damp(camera.fov,62+Math.min(state.speed/34,1)*9,2.4,dt);
+ camera.updateProjectionMatrix();
 }
 function animate(t){
  requestAnimationFrame(animate);
